@@ -1,4 +1,4 @@
-name: Keystone
+name: Keystone CPU
 slug: keystone
 version: "0.1.8"
 description: Local AI Key, AI Port, and Find Anything search for UniFi Protect
