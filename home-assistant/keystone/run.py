@@ -1,5 +1,6 @@
 """Pass Supervisor options to the Keystone all-in-one entrypoint."""
 
+import glob
 import http.client
 import json
 import os
@@ -38,6 +39,18 @@ FEATURE_ENV = {
 INGRESS_ENV = {
     "KEYSTONE_WEB_BIND_HOST": "172.30.32.1",
     "KEYSTONE_WEB_ALLOWED_CLIENTS": "172.30.32.2",
+}
+# OpenVINO's AUTO:GPU,CPU falls back to its CPU plugin without a GPU, which
+# needs ~5 GB at startup (seeARMS/keystone#162). Target the GPU directly when a
+# render node is visible and use plain ONNX Runtime CPU otherwise.
+GPU_ENV = {
+    "KEYSTONE_ACCEL_PROVIDER": "openvino",
+    "KEYSTONE_ACCEL_OPENVINO_DEVICE": "GPU",
+    "KEYSTONE_EMBEDDINGS_RETROACTIVE_BATCH_DELAY_MS": "200",
+}
+CPU_ENV = {
+    "KEYSTONE_ACCEL_PROVIDER": "cpu",
+    "KEYSTONE_EMBEDDINGS_RETROACTIVE_BATCH_DELAY_MS": "200",
 }
 
 
@@ -79,6 +92,15 @@ def dashboard_environment() -> dict[str, str]:
         # Keep the AI Key and AI Port running without the dashboard.
         print(f"Dashboard off: could not read the Ingress port from Supervisor ({exc}).", file=sys.stderr)
         return {"KEYSTONE_WEB_ENABLED": "false"}
+
+
+def acceleration_environment(choice: str, render_nodes: list[str]) -> dict[str, str]:
+    choice = (choice or "auto").strip().lower()
+    if choice not in {"auto", "gpu", "cpu"}:
+        raise ValueError("Set acceleration to auto, gpu, or cpu.")
+    if choice == "gpu" or (choice == "auto" and render_nodes):
+        return dict(GPU_ENV)
+    return dict(CPU_ENV)
 
 
 def app_environment(options: dict[str, str | bool | None]) -> dict[str, str]:
@@ -141,8 +163,13 @@ def main() -> None:
         raise SystemExit("Could not read Supervisor app options from /data/options.json.") from None
     try:
         env = app_environment(options)
+        accel = acceleration_environment(
+            str(options.get("acceleration") or ""), sorted(glob.glob("/dev/dri/renderD*"))
+        )
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
+    print(f"Inference: {accel['KEYSTONE_ACCEL_PROVIDER']}", flush=True)
+    env |= accel
 
     os.execvpe("tini", ["tini", "--", "/app/docker/aio-entrypoint.sh"], os.environ | env | dashboard_environment())
 

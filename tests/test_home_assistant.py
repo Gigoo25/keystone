@@ -15,6 +15,7 @@ from keystone.config import load_config
 APP_DIR = Path(__file__).resolve().parents[1] / "home-assistant" / "keystone"
 launcher = runpy.run_path(str(APP_DIR / "run.py"))
 app_environment = launcher["app_environment"]
+acceleration_environment = launcher["acceleration_environment"]
 dashboard_environment = launcher["dashboard_environment"]
 CONSOLE_IP = "192.0.2.10"
 FEATURE_ENV = {
@@ -127,6 +128,38 @@ def test_manifest_defaults_memory_profile_to_balanced():
     manifest = yaml.safe_load((APP_DIR / "config.yaml").read_text(encoding="utf-8"))
     assert manifest["options"]["memory_profile"] == "balanced"
     assert manifest["schema"]["memory_profile"] == "list(full|balanced|lite)"
+
+
+@pytest.mark.parametrize(
+    ("choice", "nodes", "provider", "device"),
+    [
+        ("", ["/dev/dri/renderD128"], "openvino", "GPU"),
+        ("auto", ["/dev/dri/renderD128"], "openvino", "GPU"),
+        ("auto", [], "cpu", "AUTO:GPU,CPU"),
+        ("gpu", [], "openvino", "GPU"),
+        (" CPU ", ["/dev/dri/renderD128"], "cpu", "AUTO:GPU,CPU"),
+    ],
+)
+def test_acceleration_avoids_openvino_cpu_fallback(choice, nodes, provider, device, monkeypatch):
+    env = acceleration_environment(choice, nodes)
+    for key in ("KEYSTONE_ACCEL_PROVIDER", "KEYSTONE_ACCEL_OPENVINO_DEVICE"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    config = load_config(APP_DIR.parents[1] / "config.example.yaml")
+    assert (config.acceleration.provider, config.acceleration.openvino_device) == (provider, device)
+    assert config.embeddings.retroactive_batch_delay_ms == 200
+
+
+def test_unknown_acceleration_reports_the_option():
+    with pytest.raises(ValueError, match="acceleration"):
+        acceleration_environment("npu", [])
+
+
+def test_manifest_defaults_acceleration_to_auto():
+    manifest = yaml.safe_load((APP_DIR / "config.yaml").read_text(encoding="utf-8"))
+    assert manifest["options"]["acceleration"] == "auto"
+    assert manifest["schema"]["acceleration"] == "list(auto|gpu|cpu)"
 
 
 def test_app_requests_gpu_access():

@@ -24,6 +24,7 @@ If you use Home Assistant Container, run Keystone separately using [Docker Compo
 | --- | --- |
 | `controller_ip` | Required. Enter Protect's IPv4 address, for example `192.0.2.10`. |
 | `memory_profile` | `balanced` (default) uses `int8` search models. `full` uses full-precision search models, which need about 1.5 GB more RAM; consider it on x86 hosts with spare memory. `lite` uses a smaller AI Port detector and lower analysis resolution to reduce memory and CPU use, with a possible drop in detection accuracy. It also unloads the search text model after five idle minutes. |
+| `acceleration` | `auto` (default) runs models on the Intel GPU through OpenVINO when `/dev/dri/renderD*` is visible, and on plain ONNX Runtime CPU otherwise. This avoids OpenVINO's CPU fallback, which needs about 5 GB at startup. `gpu` forces the GPU; `cpu` never uses OpenVINO. |
 | `vision_provider` | Defaults to `ollama`. Other choices are `openai-compatible`, `openai`, `anthropic`, and `disabled`. |
 | `vision_base_url` | Required for Ollama or a compatible server when using descriptions. For Ollama, use its server URL, for example `http://192.0.2.20:11434`. For an OpenAI-compatible server, use its API base, for example `http://192.0.2.20:1234/v1`. Hosted OpenAI and Anthropic use their public endpoints when this is blank. |
 | `vision_model` | A vision-capable model served by the endpoint. Ollama defaults to `qwen3.5:9b`. Enter the exact model ID for other providers when enabling descriptions. |

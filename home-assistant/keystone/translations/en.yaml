@@ -8,6 +8,11 @@ configuration:
       Full uses full-precision search models and about 1.5 GB more RAM. Balanced (default) uses less memory with
       int8 search. Lite also reduces AI Port memory and CPU use at a possible cost to detection
       accuracy, and unloads the search text model after five idle minutes.
+  acceleration:
+    name: Acceleration
+    description: >-
+      Auto (default) runs models on the Intel GPU when one is visible and on plain CPU otherwise.
+      GPU forces OpenVINO on the GPU. CPU never uses OpenVINO.
   vision_provider:
     name: Vision provider
     description: Choose a provider for optional event descriptions.
