@@ -259,6 +259,29 @@ def test_options_map_to_aio_environment(provider, url, model, key):
     assert env == expected
 
 
+def test_vision_request_options_map_to_environment():
+    env = app_environment(
+        {
+            "controller_ip": CONSOLE_IP,
+            "vision_provider": "openai-compatible",
+            "vision_base_url": "http://192.0.2.20:8000/v1",
+            "vision_model": "my-model",
+            "vision_extra_body": ' {"chat_template_kwargs": {"enable_thinking": false}} ',
+            "vision_max_tokens": 800,
+        }
+    )
+    assert json.loads(env["KEYSTONE_VISION_EXTRA_BODY"]) == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert env["KEYSTONE_VISION_MAX_TOKENS"] == "800"
+
+
+def test_manifest_declares_vision_request_options():
+    manifest = yaml.safe_load((APP_DIR / "config.yaml").read_text(encoding="utf-8"))
+    translations = yaml.safe_load((APP_DIR / "translations" / "en.yaml").read_text(encoding="utf-8"))
+    for option in ("vision_extra_body", "vision_max_tokens"):
+        assert manifest["schema"][option].endswith("?")
+        assert option in translations["configuration"]
+
+
 @pytest.mark.parametrize(
     ("options", "error"),
     [

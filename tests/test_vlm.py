@@ -143,6 +143,20 @@ def test_vision_language_config_and_env(tmp_path: Path, monkeypatch: pytest.Monk
         load_config(yml, use_env=False)
 
 
+def test_vision_extra_body_and_max_tokens_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    yml = tmp_path / "cfg.yaml"
+    yml.write_text("device:\n  advertise_ip: 192.0.2.10\n", encoding="utf-8")
+    monkeypatch.setenv("KEYSTONE_VISION_EXTRA_BODY", '{"chat_template_kwargs": {"enable_thinking": false}}')
+    monkeypatch.setenv("KEYSTONE_VISION_MAX_TOKENS", "800")
+    vision = load_config(yml).vision
+    assert vision.extra_body == {"chat_template_kwargs": {"enable_thinking": False}}
+    assert vision.max_tokens == 800
+
+    monkeypatch.setenv("KEYSTONE_VISION_EXTRA_BODY", "[1]")
+    with pytest.raises(ValueError, match="KEYSTONE_VISION_EXTRA_BODY must be a JSON object"):
+        load_config(yml)
+
+
 @pytest.mark.parametrize("value", ["[]", "false", "0", "'invalid'", "null"])
 def test_vision_extra_body_requires_mapping(tmp_path: Path, value: str):
     yml = tmp_path / "cfg.yaml"

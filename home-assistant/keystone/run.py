@@ -150,7 +150,14 @@ def app_environment(options: dict[str, str | bool | None]) -> dict[str, str]:
         raise ValueError("Set vision_api_key for the hosted vision provider.")
 
     env["KEYSTONE_VISION_PROVIDER"] = provider
-    for key, value in (("BASE_URL", url), ("MODEL", model), ("API_KEY", api_key)):
+    for key, value in (
+        ("BASE_URL", url),
+        ("MODEL", model),
+        ("API_KEY", api_key),
+        # Keystone's config loader validates these.
+        ("EXTRA_BODY", option("vision_extra_body")),
+        ("MAX_TOKENS", option("vision_max_tokens")),
+    ):
         if value:
             env[f"KEYSTONE_VISION_{key}"] = value
     return env

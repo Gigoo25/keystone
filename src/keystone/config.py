@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import secrets
@@ -809,6 +810,16 @@ def _as_bool(val: str) -> bool:
     return val.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _extra_body(val: str) -> dict[str, Any]:
+    try:
+        parsed = json.loads(val)
+    except ValueError:
+        parsed = None
+    if not isinstance(parsed, dict):
+        raise ValueError(f"{env_var('VISION_EXTRA_BODY')} must be a JSON object")
+    return parsed
+
+
 def _parse_cameras(raw: dict[str, Any]) -> dict[str, CameraContextConfig]:
     parsed: dict[str, CameraContextConfig] = {}
     for cam_id, entry in raw.items():
@@ -962,6 +973,8 @@ def load_config(config_path: str | Path | None = None, *, use_env: bool = True) 
         ("VISION_FRAME_LAYOUT", cfg.vision, "frame_layout", str),
         ("VISION_MULTIMODAL_CONTENT_ORDER", cfg.vision, "multimodal_content_order", str),
         ("VISION_STRUCTURED_OUTPUT", cfg.vision, "structured_output", str),
+        ("VISION_EXTRA_BODY", cfg.vision, "extra_body", _extra_body),
+        ("VISION_MAX_TOKENS", cfg.vision, "max_tokens", int),
         ("VISION_CROSS_CAMERA_SECONDS", cfg.vision, "cross_camera_context_seconds", int),
         ("VISION_CROSS_CAMERA_MIN_SIMILARITY", cfg.vision, "cross_camera_min_similarity", float),
         (

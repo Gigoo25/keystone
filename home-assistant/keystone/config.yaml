@@ -34,6 +34,8 @@ schema:
   vision_base_url: url?
   vision_model: str?
   vision_api_key: password?
+  vision_extra_body: str?
+  vision_max_tokens: int(1,)?
   speech_to_text: bool
   license_plate_recognition: bool
   enhance_face: bool
